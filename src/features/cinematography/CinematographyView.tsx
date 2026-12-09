@@ -168,7 +168,7 @@ export const CinematographyView: React.FC = () => {
             }}
           >
             <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
-              SCENE SCRIPT ({sceneBlocks.length} blocks)
+              SCRIPT BOXES ({sceneBlocks.length})
             </span>
             {filterBlockId && (
               <button
@@ -193,7 +193,7 @@ export const CinematographyView: React.FC = () => {
               gap: 6,
             }}
           >
-            {sceneBlocks.map((b) => {
+            {sceneBlocks.map((b, idx) => {
               const count = sceneShots.filter((sh) => sh.scriptBlockIds.includes(b.id)).length;
               const isFiltered = filterBlockId === b.id;
               return (
@@ -223,7 +223,7 @@ export const CinematographyView: React.FC = () => {
                     }}
                   >
                     <span style={{ fontSize: 10.5, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                      {SCRIPT_BLOCK_TYPE_LABELS[b.type]}
+                      Box {idx + 1} • {SCRIPT_BLOCK_TYPE_LABELS[b.type]}
                     </span>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       {count > 0 && (
@@ -233,15 +233,15 @@ export const CinematographyView: React.FC = () => {
                       )}
                       <button
                         type="button"
-                        className="tb-btn"
-                        style={{ height: 20, minWidth: 20 }}
-                        title="Create shot for this script block"
+                        className="btn btn-sm"
+                        style={{ height: 22, minHeight: 22, padding: '0 6px', fontSize: 10.5 }}
+                        title="Add shot for this script box"
                         onClick={(e) => {
                           e.stopPropagation();
                           void createShot(currentScene.id, [b.id]);
                         }}
                       >
-                        <Plus size={12} />
+                        <Plus size={11} /> Shot
                       </button>
                     </div>
                   </div>

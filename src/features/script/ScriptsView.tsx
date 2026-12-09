@@ -71,6 +71,7 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [newScriptTitle, setNewScriptTitle] = useState('');
   const [showNewScript, setShowNewScript] = useState(false);
+  const [autoFocusBlockId, setAutoFocusBlockId] = useState<string | null>(null);
 
   // Ensure a valid scene is selected
   const currentScene = useMemo(() => {
@@ -127,6 +128,31 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
     activeEditorRef.current = ed;
     setSelectedBlockId(blockId);
     setToolbarTick((t) => t + 1);
+  };
+
+  const handleEnterNewBlock = async (blockId: string) => {
+    if (!currentScene) return;
+    const current = sceneBlocks.find((b) => b.id === blockId);
+    const nextType: ScriptBlockType =
+      current?.type === 'character'
+        ? 'dialogue'
+        : current?.type === 'parenthetical'
+        ? 'dialogue'
+        : 'action';
+    const created = await createBlock(currentScene.id, nextType, blockId);
+    if (created) {
+      setAutoFocusBlockId(created.id);
+    }
+  };
+
+  const handleBackspaceEmpty = async (blockId: string) => {
+    if (sceneBlocks.length <= 1) return;
+    const idx = sceneBlocks.findIndex((b) => b.id === blockId);
+    const prevBlock = idx > 0 ? sceneBlocks[idx - 1] : sceneBlocks[1];
+    await deleteBlock(blockId);
+    if (prevBlock) {
+      setAutoFocusBlockId(prevBlock.id);
+    }
   };
 
   const runCmd = (fn: (ed: Editor) => void) => {
@@ -520,8 +546,8 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
                 />
               </div>
 
-              {/* Script Blocks */}
-              {sceneBlocks.map((block) => {
+              {/* Script Boxes */}
+              {sceneBlocks.map((block, boxIndex) => {
                 const linkedShots = shots.filter((sh) =>
                   sh.scriptBlockIds.includes(block.id)
                 );
@@ -533,24 +559,37 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
                     className={`script-block-row ${isSelected ? 'selected' : ''} ${
                       linkedShots.length > 0 ? 'has-shots' : ''
                     }`}
+                    style={{ border: isSelected ? undefined : '1px solid var(--border-subtle)' }}
                     onClick={() => setSelectedBlockId(block.id)}
                   >
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: 112, flexShrink: 0 }}>
-                      <select
-                        aria-label="Block type"
-                        className="select"
-                        style={{ padding: '3px 6px', fontSize: 11 }}
-                        value={block.type}
-                        onChange={(e) =>
-                          updateBlock(block.id, { type: e.target.value as ScriptBlockType })
-                        }
-                      >
-                        {Object.entries(SCRIPT_BLOCK_TYPE_LABELS).map(([k, label]) => (
-                          <option key={k} value={k}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontFamily: 'var(--font-mono)',
+                            color: 'var(--text-muted)',
+                            minWidth: 18,
+                          }}
+                        >
+                          {boxIndex + 1}.
+                        </span>
+                        <select
+                          aria-label="Block type"
+                          className="select"
+                          style={{ padding: '3px 6px', fontSize: 11 }}
+                          value={block.type}
+                          onChange={(e) =>
+                            updateBlock(block.id, { type: e.target.value as ScriptBlockType })
+                          }
+                        >
+                          {Object.entries(SCRIPT_BLOCK_TYPE_LABELS).map(([k, label]) => (
+                            <option key={k} value={k}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
                       {settings.showBlockIds && (
                         <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
@@ -587,10 +626,14 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
                       block={block}
                       fontSize={settings.defaultFontSize}
                       placeholder={BLOCK_PLACEHOLDERS[block.type]}
+                      autoFocus={autoFocusBlockId === block.id}
+                      onAutoFocused={() => setAutoFocusBlockId(null)}
                       onFocusEditor={handleFocusEditor}
                       onChangeContent={(id, contentHtml, plainText) =>
                         updateBlock(id, { contentHtml, plainText })
                       }
+                      onEnterNewBlock={handleEnterNewBlock}
+                      onBackspaceEmpty={handleBackspaceEmpty}
                     />
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
@@ -640,11 +683,12 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
                 );
               })}
 
-              {/* Quick Add Block Bar */}
+              {/* Quick Add Box Bar */}
               <div
                 style={{
                   display: 'flex',
                   flexWrap: 'wrap',
+                  alignItems: 'center',
                   gap: 6,
                   paddingTop: 10,
                   borderTop: '1px solid var(--border-subtle)',
@@ -656,19 +700,23 @@ export const ScriptsView: React.FC<{ embeddedInSplit?: boolean }> = ({
                       key={t}
                       type="button"
                       className="btn btn-sm"
-                      onClick={() =>
-                        void createBlock(
+                      onClick={async () => {
+                        const created = await createBlock(
                           currentScene.id,
                           t,
                           sceneBlocks[sceneBlocks.length - 1]?.id
-                        )
-                      }
+                        );
+                        if (created) setAutoFocusBlockId(created.id);
+                      }}
                     >
                       <Plus size={12} />
                       <span>{SCRIPT_BLOCK_TYPE_LABELS[t]}</span>
                     </button>
                   )
                 )}
+                <span style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--text-muted)' }}>
+                  Enter = new box • Shift+Enter = line break
+                </span>
               </div>
             </div>
           ) : (
