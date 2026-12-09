@@ -20,6 +20,7 @@ import {
   putSettings,
   putShot,
   putShots,
+  subscribeToWorkspaceChanges,
   type ImportResult,
 } from '../db/database';
 import {
@@ -166,6 +167,16 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     void reloadFromDB();
+    const unsubscribe = subscribeToWorkspaceChanges({
+      onProjects: setProjects,
+      onScripts: setScripts,
+      onScenes: setScenes,
+      onBlocks: setBlocks,
+      onShots: setShots,
+      onReferences: setReferences,
+      onError: () => setSaveState('error'),
+    });
+    return () => unsubscribe();
   }, [reloadFromDB]);
 
   useEffect(() => {

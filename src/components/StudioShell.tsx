@@ -93,7 +93,7 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
             <span>Split View</span>
           </button>
           <div style={{ padding: '4px 10px', fontSize: 11, color: 'var(--text-muted)' }}>
-            Offline-First IndexedDB
+            Firebase Cloud + Offline
           </div>
         </div>
       </aside>
@@ -150,14 +150,14 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
               <span style={{ display: 'inline' }}>Split</span>
             </button>
 
-            <div className={`save-badge ${saveState}`} title="Local IndexedDB autosave status">
+            <div className={`save-badge ${saveState}`} title="Firebase Firestore + offline cache status">
               <span className="save-dot" />
               <span>
                 {saveState === 'saving'
-                  ? 'Saving…'
+                  ? 'Syncing…'
                   : saveState === 'error'
-                  ? 'Save error'
-                  : 'Saved locally'}
+                  ? 'Sync error'
+                  : 'Synced'}
               </span>
             </div>
           </div>

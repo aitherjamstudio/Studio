@@ -175,8 +175,9 @@ export const SettingsView: React.FC = () => {
             Backup & Restore (JSON)
           </h2>
           <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-secondary)' }}>
-            All data lives locally in your browser&apos;s IndexedDB. Export regular JSON backups to
-            move between devices or archive projects. Imports never overwrite existing projects.
+            All data is synced with Firebase Firestore (<code>studio-e5500</code>) and cached
+            locally in IndexedDB for offline PWA editing. Export JSON backups anytime; imports
+            never overwrite existing projects.
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
