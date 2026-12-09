@@ -88,6 +88,10 @@ export interface Shot {
   visualEffects: string;
   audioNotes: string;
   unityInstructions: string;
+  renderPipeline?: 'HDRP' | 'URP' | 'Built-in';
+  fps?: number;
+  durationSec?: number;
+  blendType?: string;
   referenceUrls: ShotReferenceLink[];
   productionStatus: ProductionStatus;
   checklist: ProductionChecklistItem[];

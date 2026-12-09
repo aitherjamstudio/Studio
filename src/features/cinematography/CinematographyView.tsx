@@ -363,15 +363,19 @@ export const CinematographyView: React.FC = () => {
                         color: 'var(--text-secondary)',
                       }}
                     >
+                      <span>{shot.renderPipeline ?? 'HDRP'}</span>
+                      <span>•</span>
                       <span>{shot.shotSize}</span>
                       <span>•</span>
                       <span>{shot.cameraMovement}</span>
-                      {shot.lensFocalLength && (
+                      {shot.durationSec ? (
                         <>
                           <span>•</span>
-                          <span>{shot.lensFocalLength}</span>
+                          <span>
+                            {shot.durationSec}s ({Math.round((shot.fps ?? 24) * shot.durationSec)}f)
+                          </span>
                         </>
-                      )}
+                      ) : null}
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

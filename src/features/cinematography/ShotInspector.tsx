@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ExternalLink, FileText, Link2, Plus, Trash2 } from 'lucide-react';
 import {
+  BLEND_TYPE_OPTIONS,
   CAMERA_ANGLE_OPTIONS,
   CAMERA_MOVEMENT_OPTIONS,
   createId,
@@ -25,6 +26,10 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
   const [refTitle, setRefTitle] = useState('');
   const [refUrl, setRefUrl] = useState('');
   const [refType, setRefType] = useState<'image' | 'video' | 'other'>('image');
+
+  const fps = shot.fps ?? 24;
+  const durationSec = shot.durationSec ?? 4;
+  const totalFrames = Math.round(fps * durationSec);
 
   const handleAddReferenceLink = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +66,7 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
         </div>
         <div style={{ flex: '1 1 200px' }}>
           <label className="field-label" htmlFor="shot-title">
-            Shot Title
+            Timeline Clip / Shot Title
           </label>
           <input
             id="shot-title"
@@ -91,14 +96,97 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
         </div>
       </div>
 
+      {/* Unity Timeline & Render Specs Strip */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+          gap: 10,
+          padding: 12,
+          background: 'var(--bg-elevated)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-sm)',
+        }}
+      >
+        <div>
+          <label className="field-label" htmlFor="shot-pipeline">
+            Render Pipeline
+          </label>
+          <select
+            id="shot-pipeline"
+            className="select"
+            value={shot.renderPipeline ?? 'HDRP'}
+            onChange={(e) =>
+              updateShot(shot.id, {
+                renderPipeline: e.target.value as 'HDRP' | 'URP' | 'Built-in',
+              })
+            }
+          >
+            <option value="HDRP">HDRP</option>
+            <option value="URP">URP</option>
+            <option value="Built-in">Built-in</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="field-label" htmlFor="shot-fps">
+            Timeline FPS
+          </label>
+          <select
+            id="shot-fps"
+            className="select"
+            value={fps}
+            onChange={(e) => updateShot(shot.id, { fps: Number(e.target.value) })}
+          >
+            <option value={24}>24 fps</option>
+            <option value={30}>30 fps</option>
+            <option value={60}>60 fps</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="field-label" htmlFor="shot-dur">
+            Duration ({totalFrames}f)
+          </label>
+          <input
+            id="shot-dur"
+            type="number"
+            min={0.5}
+            step={0.5}
+            className="input"
+            style={{ fontFamily: 'var(--font-mono)' }}
+            value={durationSec}
+            onChange={(e) => updateShot(shot.id, { durationSec: Number(e.target.value) || 1 })}
+          />
+        </div>
+
+        <div>
+          <label className="field-label" htmlFor="shot-blend">
+            Cinemachine Blend
+          </label>
+          <select
+            id="shot-blend"
+            className="select"
+            value={shot.blendType ?? 'EaseInOut (0.5s)'}
+            onChange={(e) => updateShot(shot.id, { blendType: e.target.value })}
+          >
+            {BLEND_TYPE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       <div>
         <label className="field-label" htmlFor="shot-desc">
-          Visual Description
+          Director Beat & Framing Summary
         </label>
         <textarea
           id="shot-desc"
           className="textarea"
-          placeholder="What happens in frame, composition, focal subject..."
+          placeholder="What happens in frame, focal subject, camera beat..."
           value={shot.description}
           onChange={(e) => updateShot(shot.id, { description: e.target.value })}
         />
@@ -183,7 +271,7 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
         )}
       </div>
 
-      {/* Camera & Lens Specs */}
+      {/* Cinemachine Virtual Camera & Physical Lens */}
       <div
         style={{
           display: 'grid',
@@ -193,7 +281,7 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
       >
         <div>
           <label className="field-label" htmlFor="shot-size">
-            Shot Size
+            Framing / Shot Size
           </label>
           <select
             id="shot-size"
@@ -229,7 +317,7 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-move">
-            Camera Movement
+            Cinemachine Rig / Motion
           </label>
           <select
             id="shot-move"
@@ -242,17 +330,20 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
                 {opt}
               </option>
             ))}
+            {!CAMERA_MOVEMENT_OPTIONS.includes(shot.cameraMovement) && (
+              <option value={shot.cameraMovement}>{shot.cameraMovement}</option>
+            )}
           </select>
         </div>
 
         <div>
           <label className="field-label" htmlFor="shot-lens">
-            Lens & Focal Length
+            Physical Camera / Lens
           </label>
           <input
             id="shot-lens"
             className="input"
-            placeholder="e.g. 35mm Anamorphic f/2.0"
+            placeholder="e.g. 35mm f/2.0 • DoF Focus"
             value={shot.lensFocalLength}
             onChange={(e) => updateShot(shot.id, { lensFocalLength: e.target.value })}
           />
@@ -268,11 +359,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
       >
         <div>
           <label className="field-label" htmlFor="shot-pos">
-            Camera Position
+            Transform, Follow & LookAt Targets
           </label>
           <textarea
             id="shot-pos"
             className="textarea"
+            placeholder="Follow: Player_Root | LookAt: Head_Target | Offset (0, 1.6, -2.5)"
             value={shot.cameraPosition}
             onChange={(e) => updateShot(shot.id, { cameraPosition: e.target.value })}
           />
@@ -280,11 +372,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-light">
-            Lighting Setup
+            Lighting, Fog & Volume Profile
           </label>
           <textarea
             id="shot-light"
             className="textarea"
+            placeholder="Volumetric Fog, Area/Spot lights, Baked GI, Bloom, Exposure..."
             value={shot.lightingSetup}
             onChange={(e) => updateShot(shot.id, { lightingSetup: e.target.value })}
           />
@@ -292,11 +385,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-grade">
-            Color Grading Notes
+            Post-Processing & Color Grading (ACES / LUT)
           </label>
           <textarea
             id="shot-grade"
             className="textarea"
+            placeholder="ACES Tonemapping, Lift/Gamma/Gain, White Balance, Vignette..."
             value={shot.colorGradingNotes}
             onChange={(e) => updateShot(shot.id, { colorGradingNotes: e.target.value })}
           />
@@ -304,11 +398,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-env">
-            Environment Details
+            Unity Scene & Prefab Environment
           </label>
           <textarea
             id="shot-env"
             className="textarea"
+            placeholder="Scene hierarchy, Terrain, HDRI Sky, Planar Reflection Probes..."
             value={shot.environmentDetails}
             onChange={(e) => updateShot(shot.id, { environmentDetails: e.target.value })}
           />
@@ -316,11 +411,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-props">
-            Props & Objects
+            Characters, Animator & Prefab Props
           </label>
           <textarea
             id="shot-props"
             className="textarea"
+            placeholder="Character prefab, Animator state/clip, Blendshapes, Physics..."
             value={shot.propsAndObjects}
             onChange={(e) => updateShot(shot.id, { propsAndObjects: e.target.value })}
           />
@@ -328,11 +424,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-vfx">
-            Visual Effects (VFX)
+            VFX Graph, Particles & Shaders
           </label>
           <textarea
             id="shot-vfx"
             className="textarea"
+            placeholder="VFX Graph assets, Shader Graph materials, Decals, Particles..."
             value={shot.visualEffects}
             onChange={(e) => updateShot(shot.id, { visualEffects: e.target.value })}
           />
@@ -340,11 +437,12 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-audio">
-            Audio & Sound Notes
+            Timeline Audio, Ambience & SFX
           </label>
           <textarea
             id="shot-audio"
             className="textarea"
+            placeholder="Timeline AudioTrack clips, Spatializer, FMOD/Wwise cues..."
             value={shot.audioNotes}
             onChange={(e) => updateShot(shot.id, { audioNotes: e.target.value })}
           />
@@ -352,13 +450,13 @@ export const ShotInspector: React.FC<ShotInspectorProps> = ({
 
         <div>
           <label className="field-label" htmlFor="shot-unity">
-            Unity Implementation Instructions
+            Unity Timeline & Recorder Notes
           </label>
           <textarea
             id="shot-unity"
             className="textarea"
             style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
-            placeholder="Cinemachine camera, HDRP volume, shaders, Timeline..."
+            placeholder="CinemachineVCam_01, Timeline Track, Recorder 4K ProRes/MP4..."
             value={shot.unityInstructions}
             onChange={(e) => updateShot(shot.id, { unityInstructions: e.target.value })}
           />
