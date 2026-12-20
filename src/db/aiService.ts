@@ -13,12 +13,16 @@ export interface AiConfig {
 }
 
 export const DEFAULT_MODEL_QUEUE: string[] = [
-  'gemini-3.1-pro-preview',
+  'gemini-helium',
+  'gemini-4-hydrogen',
   'gemini-3.8-flash',
-  'gemini-flash-latest',
-  'gemini-2.5-pro',
-  'gemini-2.5-flash',
-  'gemini-flash-lite-latest',
+  'gemini-3.6-flash',
+  'gemini-3-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite',
+  'gemma-4-31b-it',
+  'gemma-4-26b-it',
 ];
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
@@ -237,6 +241,19 @@ export async function askStudioAi(params: {
 
   for (let i = 0; i < finalCandidates.length; i++) {
     const modelId = finalCandidates[i];
+    const isGemma = modelId.toLowerCase().startsWith('gemma');
+    const requestBody = isGemma
+      ? {
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: `${systemInstruction}\n\nUser request:\n${prompt}` }],
+            },
+          ],
+          generationConfig: body.generationConfig,
+        }
+      : body;
+
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       modelId
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -244,7 +261,7 @@ export async function askStudioAi(params: {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(requestBody),
     });
 
     const data = (await res.json()) as GeminiResponse;

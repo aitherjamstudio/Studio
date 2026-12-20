@@ -255,13 +255,31 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="field-label" htmlFor="ai-queue">
-                Model Rotation Queue (top priority → Flash Lite fallback, one per line)
-              </label>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  marginBottom: 5,
+                }}
+              >
+                <label className="field-label" htmlFor="ai-queue" style={{ marginBottom: 0 }}>
+                  Model Rotation Queue (top priority → Flash Lite / Gemma fallback)
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ minHeight: 24, padding: '2px 8px', fontSize: 11 }}
+                  onClick={() => setQueueText(DEFAULT_MODEL_QUEUE.join('\n'))}
+                >
+                  Load Recommended Queue
+                </button>
+              </div>
               <textarea
                 id="ai-queue"
                 className="textarea"
-                rows={5}
+                rows={7}
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
                 value={queueText}
                 onChange={(e) => setQueueText(e.target.value)}
