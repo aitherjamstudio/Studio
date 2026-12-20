@@ -271,6 +271,19 @@ export const SettingsView: React.FC = () => {
             to Home Screen&rdquo; to run it as a standalone studio app.
           </p>
         </section>
+
+        {/* Copyright Notice */}
+        <section className="panel" style={{ padding: 16 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            <strong style={{ color: 'var(--text-primary)' }}>
+              © 2026 AitherjamStudio. All Rights Reserved.
+            </strong>{' '}
+            This software, source code, and design are proprietary. Any unauthorized copying,
+            redistribution, or use without prior written permission from AitherjamStudio is
+            strictly prohibited and subject to monetary penalties, statutory damages, and legal
+            action. Contact: <code>aitherjamstudio@gmail.com</code>
+          </div>
+        </section>
       </div>
     </div>
   );

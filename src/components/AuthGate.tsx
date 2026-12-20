@@ -61,6 +61,20 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <LogIn size={16} />
             <span>Sign in with Google</span>
           </button>
+
+          <p
+            style={{
+              margin: '4px 0 0',
+              fontSize: 11,
+              color: 'var(--text-muted)',
+              textAlign: 'center',
+              lineHeight: 1.45,
+            }}
+          >
+            © 2026 AitherjamStudio. All rights reserved. Unauthorized copying or use of this code
+            without written permission is strictly prohibited and subject to monetary penalties and
+            legal action.
+          </p>
         </div>
       </div>
     );
