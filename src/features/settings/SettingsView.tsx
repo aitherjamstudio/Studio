@@ -1,5 +1,13 @@
-import React, { useRef, useState } from 'react';
-import { Download, HardDrive, LogOut, ShieldCheck, Upload } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Eye, EyeOff, HardDrive, LogOut, Save, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import {
+  AI_MODEL_OPTIONS,
+  DEFAULT_AI_CONFIG,
+  loadAiConfig,
+  saveAiConfig,
+  type AiConfig,
+  type AiLanguageMode,
+} from '../../db/aiService';
 import { useAuth } from '../../state/AuthContext';
 import { useStudio } from '../../state/StudioContext';
 
@@ -25,6 +33,37 @@ export const SettingsView: React.FC = () => {
   const [importFeedback, setImportFeedback] = useState<{ ok: boolean; text: string } | null>(
     null
   );
+
+  const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
+  const [showKey, setShowKey] = useState(false);
+  const [aiStatus, setAiStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [savingAi, setSavingAi] = useState(false);
+
+  useEffect(() => {
+    void loadAiConfig()
+      .then((cfg) => setAiConfig(cfg))
+      .catch(() => {});
+  }, []);
+
+  const handleSaveAiConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAi(true);
+    setAiStatus(null);
+    try {
+      await saveAiConfig(aiConfig);
+      setAiStatus({
+        ok: true,
+        text: 'Saved AI settings securely to Firestore (settings/ai_config).',
+      });
+    } catch {
+      setAiStatus({
+        ok: false,
+        text: 'Failed to save AI settings to Firestore.',
+      });
+    } finally {
+      setSavingAi(false);
+    }
+  };
 
   const downloadJsonFile = (filename: string, content: string) => {
     const blob = new Blob([content], { type: 'application/json' });
@@ -104,6 +143,125 @@ export const SettingsView: React.FC = () => {
               <LogOut size={14} /> Sign Out
             </button>
           </div>
+        </section>
+
+        {/* AI Assistant Configuration (Firestore Admin-Only) */}
+        <section className="panel" style={{ padding: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+            <Sparkles size={17} style={{ color: 'var(--accent)' }} />
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
+              Studio AI Assistant (Firestore)
+            </h2>
+          </div>
+          <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--text-secondary)' }}>
+            Stored inside Firestore (<code>settings/ai_config</code>), locked strictly to your
+            admin Google login — never committed to GitHub.
+          </p>
+
+          <form
+            onSubmit={handleSaveAiConfig}
+            style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+          >
+            <div>
+              <label className="field-label" htmlFor="ai-api-key">
+                Gemini API Key
+              </label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  id="ai-api-key"
+                  type={showKey ? 'text' : 'password'}
+                  className="input"
+                  placeholder="Paste your API key here..."
+                  value={aiConfig.apiKey}
+                  onChange={(e) => setAiConfig((p) => ({ ...p, apiKey: e.target.value }))}
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setShowKey((v) => !v)}
+                  title={showKey ? 'Hide key' : 'Show key'}
+                >
+                  {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: 12,
+              }}
+            >
+              <div>
+                <label className="field-label" htmlFor="ai-model">
+                  Model
+                </label>
+                <select
+                  id="ai-model"
+                  className="select"
+                  value={aiConfig.model}
+                  onChange={(e) => setAiConfig((p) => ({ ...p, model: e.target.value }))}
+                >
+                  {AI_MODEL_OPTIONS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="field-label" htmlFor="ai-lang">
+                  Default Reply Language
+                </label>
+                <select
+                  id="ai-lang"
+                  className="select"
+                  value={aiConfig.languageMode}
+                  onChange={(e) =>
+                    setAiConfig((p) => ({
+                      ...p,
+                      languageMode: e.target.value as AiLanguageMode,
+                    }))
+                  }
+                >
+                  <option value="auto">Auto (English / Manglish)</option>
+                  <option value="english">English</option>
+                  <option value="manglish">Manglish</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingAi}>
+                <Save size={14} />
+                <span>{savingAi ? 'Saving…' : 'Save AI Settings to Firestore'}</span>
+              </button>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                {aiConfig.apiKey.trim() ? 'Key present' : 'Not configured'}
+              </span>
+            </div>
+
+            {aiStatus && (
+              <div
+                style={{
+                  padding: '8px 11px',
+                  borderRadius: 6,
+                  fontSize: 12.5,
+                  background: aiStatus.ok
+                    ? 'rgba(74, 222, 128, 0.1)'
+                    : 'rgba(239, 68, 68, 0.12)',
+                  border: `1px solid ${
+                    aiStatus.ok ? 'rgba(74, 222, 128, 0.35)' : 'rgba(239, 68, 68, 0.35)'
+                  }`,
+                  color: aiStatus.ok ? '#86efac' : '#fca5a5',
+                }}
+              >
+                {aiStatus.text}
+              </div>
+            )}
+          </form>
         </section>
 
         {/* Editor & UI Preferences */}

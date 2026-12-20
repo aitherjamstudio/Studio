@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { NavSection } from '../models/types';
+import { StudioAiAssistant } from '../features/ai/StudioAiAssistant';
 import { useAuth } from '../state/AuthContext';
 import { useStudio } from '../state/StudioContext';
 
@@ -313,6 +314,9 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
           </button>
         ))}
       </nav>
+
+      {/* Floating Right-Side Studio AI Assistant */}
+      <StudioAiAssistant />
     </div>
   );
 };
