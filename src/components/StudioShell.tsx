@@ -7,11 +7,13 @@ import {
   FileText,
   FolderKanban,
   Image as ImageIcon,
+  LogOut,
   Plus,
   Settings as SettingsIcon,
   X,
 } from 'lucide-react';
 import type { NavSection } from '../models/types';
+import { useAuth } from '../state/AuthContext';
 import { useStudio } from '../state/StudioContext';
 
 interface NavItem {
@@ -89,6 +91,7 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
     selectScript,
     saveState,
   } = useStudio();
+  const { user, signOut } = useAuth();
 
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -143,8 +146,29 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
             <Columns2 size={17} />
             <span>Split View</span>
           </button>
-          <div style={{ padding: '4px 10px', fontSize: 11, color: 'var(--text-muted)' }}>
-            Firebase Cloud + Offline
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => void signOut()}
+            title={`Sign out (${user?.email ?? ''})`}
+          >
+            <LogOut size={16} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Sign Out
+            </span>
+          </button>
+          <div
+            style={{
+              padding: '2px 10px 4px',
+              fontSize: 10.5,
+              color: 'var(--text-muted)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+            title={user?.email ?? ''}
+          >
+            {user?.email ?? 'Firebase Cloud + Offline'}
           </div>
         </div>
       </aside>

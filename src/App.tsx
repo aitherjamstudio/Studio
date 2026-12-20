@@ -1,4 +1,5 @@
 import React from 'react';
+import { AuthGate } from './components/AuthGate';
 import { StudioShell } from './components/StudioShell';
 import { CinematographyView } from './features/cinematography/CinematographyView';
 import { ProductionView } from './features/production/ProductionView';
@@ -7,6 +8,7 @@ import { ReferencesView } from './features/references/ReferencesView';
 import { ScriptsView } from './features/script/ScriptsView';
 import { SettingsView } from './features/settings/SettingsView';
 import { SplitView } from './features/split/SplitView';
+import { AuthProvider } from './state/AuthContext';
 import { StudioProvider, useStudio } from './state/StudioContext';
 
 const StudioRouter: React.FC = () => {
@@ -55,9 +57,13 @@ const StudioRouter: React.FC = () => {
 
 export function App() {
   return (
-    <StudioProvider>
-      <StudioRouter />
-    </StudioProvider>
+    <AuthProvider>
+      <AuthGate>
+        <StudioProvider>
+          <StudioRouter />
+        </StudioProvider>
+      </AuthGate>
+    </AuthProvider>
   );
 }
 

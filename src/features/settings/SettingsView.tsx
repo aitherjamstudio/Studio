@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Download, HardDrive, Upload } from 'lucide-react';
+import { Download, HardDrive, LogOut, ShieldCheck, Upload } from 'lucide-react';
+import { useAuth } from '../../state/AuthContext';
 import { useStudio } from '../../state/StudioContext';
 
 const ACCENT_PRESETS = [
@@ -18,6 +19,7 @@ export const SettingsView: React.FC = () => {
     exportProjectJson,
     importJson,
   } = useStudio();
+  const { user, signOut } = useAuth();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importFeedback, setImportFeedback] = useState<{ ok: boolean; text: string } | null>(
@@ -78,6 +80,32 @@ export const SettingsView: React.FC = () => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {/* Admin Account */}
+        <section className="panel" style={{ padding: 18 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <ShieldCheck size={18} style={{ color: 'var(--accent)' }} />
+              <div>
+                <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Admin Account</h2>
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  Signed in as <strong>{user?.email}</strong>
+                </div>
+              </div>
+            </div>
+            <button type="button" className="btn btn-sm btn-danger" onClick={() => void signOut()}>
+              <LogOut size={14} /> Sign Out
+            </button>
+          </div>
+        </section>
+
         {/* Editor & UI Preferences */}
         <section className="panel" style={{ padding: 18 }}>
           <h2 style={{ margin: '0 0 14px', fontSize: 15, fontWeight: 600 }}>

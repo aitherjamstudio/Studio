@@ -1,9 +1,12 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore';
+
+export const ADMIN_EMAIL = 'aitherjamstudio@gmail.com';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAQTwMf25eL7R8y5TDkwzTIseWKk5S0Tb4',
@@ -15,6 +18,13 @@ const firebaseConfig = {
 };
 
 export const firebaseApp = initializeApp(firebaseConfig);
+
+export const auth = getAuth(firebaseApp);
+
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({
+  prompt: 'select_account',
+});
 
 export const firestore = initializeFirestore(firebaseApp, {
   localCache: persistentLocalCache({
