@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Camera,
   CheckSquare,
@@ -7,7 +7,9 @@ import {
   FileText,
   FolderKanban,
   Image as ImageIcon,
+  Plus,
   Settings as SettingsIcon,
+  X,
 } from 'lucide-react';
 import type { NavSection } from '../models/types';
 import { useStudio } from '../state/StudioContext';
@@ -38,6 +40,45 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: <SettingsIcon size={17} /> },
 ];
 
+const MOBILE_LEFT_ITEMS: NavItem[] = [
+  { id: 'projects', label: 'Projects', shortLabel: 'Projects', icon: <FolderKanban size={18} /> },
+  { id: 'scripts', label: 'Scripts', shortLabel: 'Scripts', icon: <FileText size={18} /> },
+];
+
+const MOBILE_RIGHT_ITEMS: NavItem[] = [
+  {
+    id: 'cinematography',
+    label: 'Cinematography',
+    shortLabel: 'Cinema',
+    icon: <Camera size={18} />,
+  },
+  { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: <SettingsIcon size={18} /> },
+];
+
+const MOBILE_MORE_ITEMS: Array<NavItem & { hint: string }> = [
+  {
+    id: 'production',
+    label: 'Production',
+    shortLabel: 'Prod',
+    hint: 'Shot checklists & Unity pipeline',
+    icon: <CheckSquare size={19} />,
+  },
+  {
+    id: 'references',
+    label: 'References',
+    shortLabel: 'Refs',
+    hint: 'Moodboard, links & palettes',
+    icon: <ImageIcon size={19} />,
+  },
+  {
+    id: 'split',
+    label: 'Split View',
+    shortLabel: 'Split',
+    hint: 'Switch between Script & Cinema',
+    icon: <Columns2 size={19} />,
+  },
+];
+
 export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     activeNav,
@@ -49,8 +90,18 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
     saveState,
   } = useStudio();
 
+  const [moreOpen, setMoreOpen] = useState(false);
+
   const fullBleedView =
     activeNav === 'scripts' || activeNav === 'cinematography' || activeNav === 'split';
+
+  const isMoreRouteActive =
+    activeNav === 'production' || activeNav === 'references' || activeNav === 'split';
+
+  const handleMobileSelect = (nav: NavSection) => {
+    setActiveNav(nav);
+    setMoreOpen(false);
+  };
 
   return (
     <div className="studio-shell">
@@ -107,7 +158,7 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
                 <button
                   type="button"
                   className="topbar-project-pill"
-                  onClick={() => setActiveNav('projects')}
+                  onClick={() => handleMobileSelect('projects')}
                   title="Switch Project"
                 >
                   <Clapperboard size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
@@ -119,8 +170,7 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
                 {projectScripts.length > 0 && activeNav !== 'projects' && (
                   <select
                     aria-label="Active script"
-                    className="select"
-                    style={{ width: 'auto', maxWidth: 210, padding: '4px 8px', fontSize: 12.5 }}
+                    className="select topbar-script-select"
                     value={activeScript?.id ?? ''}
                     onChange={(e) => selectScript(e.target.value)}
                   >
@@ -142,17 +192,17 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
           <div className="topbar-right">
             <button
               type="button"
-              className={`btn btn-sm ${activeNav === 'split' ? 'btn-primary' : ''}`}
+              className={`btn btn-sm topbar-split-btn ${activeNav === 'split' ? 'btn-primary' : ''}`}
               onClick={() => setActiveNav(activeNav === 'split' ? 'scripts' : 'split')}
               title="Toggle Split View (Script + Cinematography)"
             >
               <Columns2 size={14} />
-              <span style={{ display: 'inline' }}>Split</span>
+              <span className="topbar-split-label">Split</span>
             </button>
 
             <div className={`save-badge ${saveState}`} title="Firebase Firestore + offline cache status">
               <span className="save-dot" />
-              <span>
+              <span className="save-badge-text">
                 {saveState === 'saving'
                   ? 'Syncing…'
                   : saveState === 'error'
@@ -166,14 +216,73 @@ export const StudioShell: React.FC<{ children: React.ReactNode }> = ({ children 
         <main className={`studio-content ${fullBleedView ? 'no-pad' : ''}`}>{children}</main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Center "+" Popup Menu */}
+      {moreOpen && (
+        <div
+          className="mobile-more-backdrop"
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        >
+          <div
+            className="mobile-more-sheet"
+            role="menu"
+            aria-label="More studio views"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mobile-more-title">More Views</div>
+            <div className="mobile-more-grid">
+              {MOBILE_MORE_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  className={`mobile-more-item ${activeNav === item.id ? 'active' : ''}`}
+                  onClick={() => handleMobileSelect(item.id)}
+                >
+                  <span className="mobile-more-icon">{item.icon}</span>
+                  <span className="mobile-more-text">
+                    <span className="mobile-more-label">{item.label}</span>
+                    <span className="mobile-more-hint">{item.hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation with Center "+" Button */}
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {NAV_ITEMS.map((item) => (
+        {MOBILE_LEFT_ITEMS.map((item) => (
           <button
             key={item.id}
             type="button"
             className={`mobile-nav-btn ${activeNav === item.id ? 'active' : ''}`}
-            onClick={() => setActiveNav(item.id)}
+            onClick={() => handleMobileSelect(item.id)}
+          >
+            {item.icon}
+            <span>{item.shortLabel}</span>
+          </button>
+        ))}
+
+        <button
+          type="button"
+          className={`mobile-nav-fab ${moreOpen ? 'open' : ''} ${
+            isMoreRouteActive ? 'has-active' : ''
+          }`}
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-label={moreOpen ? 'Close more menu' : 'Open more menu'}
+          aria-expanded={moreOpen}
+        >
+          {moreOpen ? <X size={22} /> : <Plus size={22} />}
+        </button>
+
+        {MOBILE_RIGHT_ITEMS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`mobile-nav-btn ${activeNav === item.id ? 'active' : ''}`}
+            onClick={() => handleMobileSelect(item.id)}
           >
             {item.icon}
             <span>{item.shortLabel}</span>
