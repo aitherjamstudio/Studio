@@ -1,6 +1,5 @@
 import React from 'react';
 import { Clapperboard, Lock, LogIn } from 'lucide-react';
-import { ADMIN_EMAIL } from '../db/firebase';
 import { useAuth } from '../state/AuthContext';
 
 export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -38,13 +37,13 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
 
           <p className="auth-desc">
-            This studio workspace is locked to the authorized admin account. Sign in with Google to
-            continue.
+            This is the studio private code. Log in with the authorized studio mail ID to access the
+            contents.
           </p>
 
           <div className="auth-admin-pill">
             <Lock size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-            <span>{ADMIN_EMAIL}</span>
+            <span>Studio Private Access</span>
           </div>
 
           {error && (

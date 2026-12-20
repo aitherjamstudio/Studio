@@ -281,7 +281,7 @@ export const SettingsView: React.FC = () => {
             This software, source code, and design are proprietary. Any unauthorized copying,
             redistribution, or use without prior written permission from AitherjamStudio is
             strictly prohibited and subject to monetary penalties, statutory damages, and legal
-            action. Contact: <code>aitherjamstudio@gmail.com</code>
+            action. Contact AitherjamStudio for licensing inquiries.
           </div>
         </section>
       </div>

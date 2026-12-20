@@ -36,7 +36,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await firebaseSignOut(auth);
         setUser(null);
         setError(
-          `Access denied for ${attemptedEmail}. Only the verified admin account (${ADMIN_EMAIL}) can access AitherJam Film Studio.`
+          `Access denied for ${attemptedEmail}. Please log in with the authorized studio mail ID to access the contents.`
         );
         setLoading(false);
         return;
@@ -56,7 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await firebaseSignOut(auth);
         setUser(null);
         setError(
-          `Access denied for ${attemptedEmail}. Only the verified admin account (${ADMIN_EMAIL}) can access AitherJam Film Studio.`
+          `Access denied for ${attemptedEmail}. Please log in with the authorized studio mail ID to access the contents.`
         );
       }
     } catch (err: unknown) {
