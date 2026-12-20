@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Eye, EyeOff, HardDrive, LogOut, Save, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import {
-  AI_MODEL_OPTIONS,
+  clearExhaustedModelsToday,
   DEFAULT_AI_CONFIG,
+  DEFAULT_MODEL_QUEUE,
+  getExhaustedModelsToday,
   loadAiConfig,
   saveAiConfig,
   type AiConfig,
@@ -35,13 +37,20 @@ export const SettingsView: React.FC = () => {
   );
 
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
+  const [queueText, setQueueText] = useState(DEFAULT_MODEL_QUEUE.join('\n'));
+  const [exhaustedToday, setExhaustedToday] = useState<string[]>(() =>
+    getExhaustedModelsToday()
+  );
   const [showKey, setShowKey] = useState(false);
   const [aiStatus, setAiStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [savingAi, setSavingAi] = useState(false);
 
   useEffect(() => {
     void loadAiConfig()
-      .then((cfg) => setAiConfig(cfg))
+      .then((cfg) => {
+        setAiConfig(cfg);
+        setQueueText(cfg.modelQueue.join('\n'));
+      })
       .catch(() => {});
   }, []);
 
@@ -50,10 +59,20 @@ export const SettingsView: React.FC = () => {
     setSavingAi(true);
     setAiStatus(null);
     try {
-      await saveAiConfig(aiConfig);
+      const parsedQueue = queueText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const nextConfig: AiConfig = {
+        ...aiConfig,
+        modelQueue: parsedQueue.length > 0 ? parsedQueue : [...DEFAULT_MODEL_QUEUE],
+      };
+      await saveAiConfig(nextConfig);
+      setAiConfig(nextConfig);
+      setQueueText(nextConfig.modelQueue.join('\n'));
       setAiStatus({
         ok: true,
-        text: 'Saved AI settings securely to Firestore (settings/ai_config).',
+        text: 'Saved AI settings & rotation queue securely to Firestore (settings/ai_config).',
       });
     } catch {
       setAiStatus({
@@ -194,24 +213,6 @@ export const SettingsView: React.FC = () => {
               }}
             >
               <div>
-                <label className="field-label" htmlFor="ai-model">
-                  Model
-                </label>
-                <select
-                  id="ai-model"
-                  className="select"
-                  value={aiConfig.model}
-                  onChange={(e) => setAiConfig((p) => ({ ...p, model: e.target.value }))}
-                >
-                  {AI_MODEL_OPTIONS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
                 <label className="field-label" htmlFor="ai-lang">
                   Default Reply Language
                 </label>
@@ -231,6 +232,65 @@ export const SettingsView: React.FC = () => {
                   <option value="manglish">Manglish</option>
                 </select>
               </div>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  paddingTop: 18,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={aiConfig.autoRotate}
+                  onChange={(e) =>
+                    setAiConfig((p) => ({ ...p, autoRotate: e.target.checked }))
+                  }
+                />
+                <span>Auto-rotate models when RPD / quota hits</span>
+              </label>
+            </div>
+
+            <div>
+              <label className="field-label" htmlFor="ai-queue">
+                Model Rotation Queue (top priority → Flash Lite fallback, one per line)
+              </label>
+              <textarea
+                id="ai-queue"
+                className="textarea"
+                rows={5}
+                style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
+                value={queueText}
+                onChange={(e) => setQueueText(e.target.value)}
+              />
+              {exhaustedToday.length > 0 && (
+                <div
+                  style={{
+                    marginTop: 6,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    fontSize: 11.5,
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <span>Skipped today (quota hit): {exhaustedToday.join(', ')}</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      clearExhaustedModelsToday();
+                      setExhaustedToday([]);
+                    }}
+                  >
+                    Reset Skips
+                  </button>
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

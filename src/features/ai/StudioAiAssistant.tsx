@@ -209,7 +209,15 @@ export const StudioAiAssistant: React.FC = () => {
         prompt: text,
         languageMode,
       });
-      setMessages((prev) => [...prev, { role: 'model', text: reply }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'model',
+          text: reply.text,
+          modelUsed: reply.modelUsed,
+          rotated: reply.rotated,
+        },
+      ]);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong calling the AI.');
     } finally {
@@ -463,15 +471,44 @@ export const StudioAiAssistant: React.FC = () => {
                 <div key={idx} className={`ai-msg ${m.role}`}>
                   <div className="ai-msg-text">{m.text}</div>
                   {m.role === 'model' && (
-                    <button
-                      type="button"
-                      className="ai-copy-btn"
-                      onClick={() => void handleCopy(m.text, idx)}
-                      title="Copy reply"
+                    <div
+                      style={{
+                        marginTop: 8,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
                     >
-                      {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-                      <span>{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
-                    </button>
+                      <button
+                        type="button"
+                        className="ai-copy-btn"
+                        style={{ marginTop: 0 }}
+                        onClick={() => void handleCopy(m.text, idx)}
+                        title="Copy reply"
+                      >
+                        {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
+                        <span>{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
+                      </button>
+                      {m.modelUsed && (
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontFamily: 'var(--font-mono)',
+                            color: m.rotated ? 'var(--accent)' : 'var(--text-muted)',
+                          }}
+                          title={
+                            m.rotated
+                              ? 'Auto-rotated from an earlier exhausted/unavailable model'
+                              : 'Model used'
+                          }
+                        >
+                          {m.rotated ? '↻ ' : ''}
+                          {m.modelUsed}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}
